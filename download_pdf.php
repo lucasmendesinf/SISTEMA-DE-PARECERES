@@ -144,6 +144,32 @@ final class PdfLayout {
             $this->setY($this->y() - 7);
         }
     }
+    /** Tabela do texto final: largura do texto, colunas iguais e bordas simples. */
+    public function table(array $rows): void {
+        $left = 85.0; $width = 453.0; $size = $this->bodySize; $leading = $size * 1.35;
+        $columnWidth = $width / count($rows[0]);
+        $top = $this->y() + $size * 0.8;
+        foreach ($rows as $cells) {
+            $wrapped = [];
+            foreach ($cells as $text) {
+                $lines = [];
+                foreach (explode("\n", $text) as $part) array_push($lines, ...$this->wrapTextToWidth($part, $columnWidth - 12, $size));
+                $wrapped[] = $lines;
+            }
+            $height = max(1, ...array_map('count', $wrapped)) * $leading + 8;
+            if ($top - $height < 40) { $this->newPage(); $top = $this->y() + $size * 0.8; }
+            foreach ($wrapped as $column => $lines) {
+                $x = $left + $column * $columnWidth;
+                $this->pages[$this->page]['content'] .= sprintf("q 0.5 w 0.27 0.27 0.27 RG %.2F %.2F %.2F %.2F re S Q\n", $x, $top - $height, $columnWidth, $height);
+                foreach ($lines as $index => $line) {
+                    $this->pages[$this->page]['content'] .= sprintf("BT /F1 %.2F Tf 0 0 0 rg %.2F %.2F Td (%s) Tj ET\n", $size, $x + 6, $top - 4 - $size - $index * $leading + 1, pdfEscape($line));
+                }
+            }
+            $top -= $height;
+            $this->setY($top);
+        }
+        $this->setY($top - $leading - 6);
+    }
     public function image(array $image, float $x, float $maxWidth, float $maxHeight, bool $center = false): void {
         $scale = min($maxWidth / $image['width'], $maxHeight / $image['height']);
         $width = $image['width'] * $scale; $height = $image['height'] * $scale;
@@ -323,7 +349,9 @@ foreach ($entryBlocks as $entry) {
     $hasContent = true;
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {
-    if ($finalBlock['type'] === 'text') {
+    if ($finalBlock['type'] === 'table') {
+        $layout->table(array_map(static fn (array $row): array => array_map($upper, $row), $finalBlock['rows']));
+    } elseif ($finalBlock['type'] === 'text') {
         $layout->paragraph($upper($finalBlock['text']));
     } elseif (($finalImage = registerJpegImage($finalBlock['src'], $images))) {
         $layout->image($finalImage, 36, 200, 85, true);

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'ai-prof-pwa-20261203-fotos-pagina-1';
+const CACHE_VERSION = 'ai-prof-pwa-20261203-tabela-texto-1';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const STATIC_ASSETS = [
   './offline.html',
@@ -44,8 +44,8 @@ const STATIC_ASSETS = [
   './document-button-fix.js?v=20260717-require-student-1',
   './director-email.js?v=20261203-fotos-pagina-1',
   './report-duplicate.js?v=20261203-titulo-bloco-1',
-  './final-text-editor.js?v=20261203-titulo-bloco-1',
-  './final-text-editor.css?v=20261203-layout-fotos-3',
+  './final-text-editor.js?v=20261203-tabela-texto-1',
+  './final-text-editor.css?v=20261203-tabela-texto-1',
   './terms-consent.js?v=20260716-terms-before-onboarding-1',
   './auth-profile.js?v=20260911-per-user-cache-fix-1',
   './marketing-notice.js?v=20260717-menu-permissions-1',

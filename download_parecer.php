@@ -306,6 +306,43 @@ function identificationTable(DOMDocument $document, array $lines, ?DOMNode $phot
     $table->appendChild($row);return $table;
 }
 
+/** Tabela do texto final: largura do texto, colunas iguais e bordas simples. */
+function finalTextTable(DOMDocument $document, array $rows, int $fontSize): DOMElement
+{
+    $w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    $element = static function (string $name, array $attributes = []) use ($document, $w): DOMElement {
+        $node = $document->createElementNS($w, 'w:' . $name);
+        foreach ($attributes as $key => $value) $node->setAttributeNS($w, 'w:' . $key, (string) $value);
+        return $node;
+    };
+    $columns = count($rows[0]);
+    $columnWidth = intdiv(9400, $columns);
+    $table = $element('tbl');
+    $properties = $element('tblPr');
+    $properties->appendChild($element('tblW', ['w' => $columnWidth * $columns, 'type' => 'dxa']));
+    $borders = $element('tblBorders');
+    foreach (['top', 'left', 'bottom', 'right', 'insideH', 'insideV'] as $side) $borders->appendChild($element($side, ['val' => 'single', 'sz' => 4, 'space' => 0, 'color' => '444444']));
+    $properties->appendChild($borders);
+    $properties->appendChild($element('tblLayout', ['type' => 'fixed']));
+    $table->appendChild($properties);
+    $grid = $element('tblGrid');
+    for ($i = 0; $i < $columns; $i++) $grid->appendChild($element('gridCol', ['w' => $columnWidth]));
+    $table->appendChild($grid);
+    foreach ($rows as $cells) {
+        $row = $element('tr');
+        foreach ($cells as $text) {
+            $cell = $element('tc');
+            $cellProperties = $element('tcPr');
+            $cellProperties->appendChild($element('tcW', ['w' => $columnWidth, 'type' => 'dxa']));
+            $cell->appendChild($cellProperties);
+            foreach (explode("\n", $text) as $line) $cell->appendChild(paragraph($document, $line, ['size' => $fontSize, 'after' => 0, 'line' => 276]));
+            $row->appendChild($cell);
+        }
+        $table->appendChild($row);
+    }
+    return $table;
+}
+
 function addImageToDocx(ZipArchive $zip, string $dataUrl, int $imageId): ?array
 {
     static $rels = null;
@@ -651,7 +688,10 @@ foreach ($entries as $entryIndex => $entry) {
     if ($isTitle && $entryStart > 0 && $body->childNodes->length > $entryStart) startOnNewPage($document, $body->childNodes->item($entryStart));
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {
-    if ($finalBlock['type'] === 'text') {
+    if ($finalBlock['type'] === 'table') {
+        $body->appendChild(finalTextTable($document, $finalBlock['rows'], (int) $documentFontSize));
+        $body->appendChild(paragraph($document, '', ['after' => 0, 'size' => $documentFontSize]));
+    } elseif ($finalBlock['type'] === 'text') {
         $body->appendChild(paragraph($document, $finalBlock['text'], ['align' => 'both', 'indent' => true, 'after' => 150, 'size' => $documentFontSize]));
     } elseif (($image = addImageToDocx($zip, $finalBlock['src'], $imageCounter))) {
         $scale = min(2520000 / $image['cx'], 1080000 / $image['cy'], 1);

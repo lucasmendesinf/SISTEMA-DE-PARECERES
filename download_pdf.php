@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/final_text_helper.php';
 require_once __DIR__ . '/photo_layout.php';
+require_once __DIR__ . '/word_photo_fit.php';
 require_once __DIR__ . '/download_photo_refs.php';
 
 function iniBytes(string $value): int {
@@ -122,6 +123,14 @@ final class PdfLayout {
     public function centered(string $text, float $size = 12, string $font = 'F2', float $leading = 22, ?array $color = null): void {
         $width = strlen(pdfEscape($text)) * $size * 0.52;
         $this->line($text, max(36, (595 - $width) / 2), $size, $font, $leading, $color);
+    }
+    /** Texto de bloco "Titulo": centralizado na area do texto. */
+    public function titleParagraph(string $text): void {
+        foreach ($this->wrapTextToWidth($text, 440.0, $this->bodySize) as $line) {
+            $width = estimatedTextWidth($line, $this->bodySize, (string) ($GLOBALS['documentFont'] ?? 'Arial')) * 1.03;
+            $this->line($line, 85.0 + max(0.0, (453.0 - $width) / 2), $this->bodySize, 'F2', $this->bodyLeading);
+        }
+        $this->setY($this->y() - 7);
     }
     public function paragraph(string $text, string $font = 'F1'): void {
         $left = 85.0;
@@ -340,7 +349,9 @@ foreach ($entryBlocks as $entry) {
     if ($entry['note'] !== '') {
         foreach (preg_split('/\R+/u', $entry['note']) ?: [] as $noteBlock) {
             $noteBlock = trim($noteBlock);
-            if ($noteBlock !== '') $layout->paragraph($noteBlock, $entry['title'] ? 'F2' : 'F1');
+            if ($noteBlock === '') continue;
+            if ($entry['title']) $layout->titleParagraph($noteBlock);
+            else $layout->paragraph($noteBlock, 'F1');
         }
     }
     $photoRows = packPhotoRows($entry['images']);

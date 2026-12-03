@@ -675,7 +675,7 @@ foreach ($entries as $entryIndex => $entry) {
     // Bloco "Titulo": texto em negrito e inicio de nova pagina (se ja houver conteudo antes).
     $isTitle = !empty($entry['isTitle']);
     $entryStart = $body->childNodes->length;
-    if ($note !== '') appendTextParagraphs($body, $document, $note, ['align' => $isTitle ? 'left' : 'both', 'indent' => !$isTitle, 'bold' => $isTitle, 'after' => 120, 'size' => $documentFontSize]);
+    if ($note !== '') appendTextParagraphs($body, $document, $note, ['align' => $isTitle ? 'center' : 'both', 'indent' => !$isTitle, 'bold' => $isTitle, 'after' => 120, 'size' => $documentFontSize]);
     $items = [];
     foreach (($entry['photos'] ?? []) as $photo) if (($image = addImageToDocx($zip, (string) $photo, $imageCounter))) {
         $items[] = ['rid'=>$image['rid'], 'id'=>$imageCounter++, 'width'=>$image['cx'], 'height'=>$image['cy']];

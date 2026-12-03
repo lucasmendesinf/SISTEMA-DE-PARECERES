@@ -162,13 +162,13 @@ final class PdfLayout {
         $this->pages[$this->page]['images'][$image['name']] = true;
         return ['width' => $width, 'height' => $height, 'bottom' => $y];
     }
-    /** Desenha uma linha de fotos ja dimensionadas por packPhotoRows, centrada na area do texto. */
+    /** Desenha uma linha de fotos ja dimensionadas por packPhotoRows, centrada na folha. */
     public function imageRow(array $row): void {
         if (!$row) return;
         $rowHeight = max(array_column($row, 'displayHeight'));
         $this->ensure($rowHeight + 12);
         $total = array_sum(array_column($row, 'displayWidth')) + (count($row) - 1) * PHOTO_GAP;
-        $x = 85.0 + (PHOTO_TEXT_WIDTH - $total) / 2; $y = $this->y() - $rowHeight;
+        $x = (PHOTO_PAGE_WIDTH - $total) / 2; $y = $this->y() - $rowHeight;
         foreach ($row as $item) {
             $imageY = $y + ($rowHeight - $item['displayHeight']);
             $this->pages[$this->page]['content'] .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /%s Do Q\n", $item['displayWidth'], $item['displayHeight'], $x, $imageY, $item['name']);

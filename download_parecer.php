@@ -252,6 +252,9 @@ function imageRowParagraph(DOMDocument $document, array $images): DOMElement
     $spacing = $document->createElementNS($w, 'w:spacing');
     $spacing->setAttributeNS($w, 'w:after', '160'); $spacing->setAttributeNS($w, 'w:line', '240'); $spacing->setAttributeNS($w, 'w:lineRule', 'auto');
     $properties->appendChild($spacing);
+    $indent = $document->createElementNS($w, 'w:ind');
+    $indent->setAttributeNS($w, 'w:left', '-998'); $indent->setAttributeNS($w, 'w:right', '-431'); $indent->setAttributeNS($w, 'w:firstLine', '0');
+    $properties->appendChild($indent);
     $alignment = $document->createElementNS($w, 'w:jc'); $alignment->setAttributeNS($w, 'w:val', 'center');
     $properties->appendChild($alignment); $paragraph->appendChild($properties);
     $position = 0;

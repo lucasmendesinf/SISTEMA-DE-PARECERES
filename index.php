@@ -118,7 +118,7 @@ $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUO
   <link rel="stylesheet" href="activity-pagination.css">
   <link rel="stylesheet" href="report-type-badge.css?v=20261107-tipo-cor-2">
   <link rel="stylesheet" href="report-groups.css?v=20261108-abas-tipo-1">
-  <link rel="stylesheet" href="final-text-editor.css?v=20261203-portfolio-maiusculas-1">
+  <link rel="stylesheet" href="final-text-editor.css?v=20261203-layout-fotos-1">
   <link rel="stylesheet" href="experience-fields.css">
   <link rel="stylesheet" href="brand-logo.css">
   <link rel="stylesheet" href="user-profile.css?v=20260716-ai-provider-select-1">
@@ -222,7 +222,7 @@ $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUO
   <script src="experience-fields.js?v=20261102-blocos-1"></script>
   <script src="modal-controls.js?v=20260812-close-x-fix-1"></script>
   <script src="report-type-badge.js?v=20261107-tipo-cor-2"></script>
-  <script src="report-editor.js?v=20261203-portfolio-maiusculas-1"></script>
+  <script src="report-editor.js?v=20261203-layout-fotos-1"></script>
   <script src="performance-optimizations.js?v=20260812-local-draft-open-1"></script>
   <script src="document-style-settings.js?v=20261203-titulo-bloco-1"></script>
   <script src="mercado-pago-settings.js?v=20260702-initial-setup-1"></script>

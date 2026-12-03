@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/final_text_helper.php';
+require_once __DIR__ . '/photo_layout.php';
 require_once __DIR__ . '/download_photo_refs.php';
 
 // -----------------------------------------------------------------------------
@@ -238,7 +239,7 @@ function appendTextParagraphs(DOMElement $body, DOMDocument $document, string $t
 function imageParagraph(DOMDocument $document, string $relationshipId, int $imageId, string $name, int $cx, int $cy): DOMNode
 {
     $fragment = $document->createDocumentFragment();
-    $xml = '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="114300" distR="114300"><wp:extent cx="'.$cx.'" cy="'.$cy.'"/><wp:docPr id="'.$imageId.'" name="'.htmlspecialchars($name, ENT_XML1).'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="'.htmlspecialchars($name, ENT_XML1).'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'.$relationshipId.'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'.$cx.'" cy="'.$cy.'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    $xml = '<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'.$cx.'" cy="'.$cy.'"/><wp:docPr id="'.$imageId.'" name="'.htmlspecialchars($name, ENT_XML1).'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="'.htmlspecialchars($name, ENT_XML1).'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'.$relationshipId.'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'.$cx.'" cy="'.$cy.'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
     $fragment->appendXML($xml);
     return $fragment;
 }
@@ -248,9 +249,20 @@ function imageRowParagraph(DOMDocument $document, array $images): DOMElement
     $w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     $paragraph = $document->createElementNS($w, 'w:p');
     $properties = $document->createElementNS($w, 'w:pPr');
+    $spacing = $document->createElementNS($w, 'w:spacing');
+    $spacing->setAttributeNS($w, 'w:after', '160'); $spacing->setAttributeNS($w, 'w:line', '240'); $spacing->setAttributeNS($w, 'w:lineRule', 'auto');
+    $properties->appendChild($spacing);
     $alignment = $document->createElementNS($w, 'w:jc'); $alignment->setAttributeNS($w, 'w:val', 'center');
     $properties->appendChild($alignment); $paragraph->appendChild($properties);
+    $position = 0;
     foreach ($images as $image) {
+        if ($position++ > 0) {
+            // Espaco entre as fotos da mesma linha.
+            $gap = $document->createElementNS($w, 'w:r'); $gapProperties = $document->createElementNS($w, 'w:rPr');
+            $gapSize = $document->createElementNS($w, 'w:sz'); $gapSize->setAttributeNS($w, 'w:val', '22'); $gapProperties->appendChild($gapSize); $gap->appendChild($gapProperties);
+            $gapText = $document->createElementNS($w, 'w:t', '  '); $gapText->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); $gap->appendChild($gapText);
+            $paragraph->appendChild($gap);
+        }
         $fragment = imageParagraph($document, $image['rid'], $image['id'], 'Foto da vivência', $image['cx'], $image['cy']);
         $sourceParagraph = $fragment->firstChild;
         $run = $sourceParagraph?->getElementsByTagNameNS($w, 'r')->item(0);
@@ -621,15 +633,15 @@ foreach ($entries as $entryIndex => $entry) {
     $isTitle = !empty($entry['isTitle']);
     $entryStart = $body->childNodes->length;
     if ($note !== '') appendTextParagraphs($body, $document, $note, ['align' => $isTitle ? 'left' : 'both', 'indent' => !$isTitle, 'bold' => $isTitle, 'after' => 120, 'size' => $documentFontSize]);
-    $row = [];
+    $items = [];
     foreach (($entry['photos'] ?? []) as $photo) if (($image = addImageToDocx($zip, (string) $photo, $imageCounter))) {
-        // Fotos das vivencias em linhas de 3 (mesma largura total da antiga linha
-        // de 2 fotos de 1816100 EMU): cada foto ate 1134500 x 1786800 EMU.
-        $scale = min(1134500 / $image['cx'], 1786800 / $image['cy']);
-        $row[] = ['rid'=>$image['rid'],'id'=>$imageCounter++,'cx'=>(int)($image['cx']*$scale),'cy'=>(int)($image['cy']*$scale)];
-        if (count($row) === 3) { $body->appendChild(imageRowParagraph($document, $row)); $row=[]; }
+        $items[] = ['rid'=>$image['rid'], 'id'=>$imageCounter++, 'width'=>$image['cx'], 'height'=>$image['cy']];
     }
-    if ($row) $body->appendChild(imageRowParagraph($document, $row));
+    // Retratos: 3 por linha; paisagens maiores, 2 por linha (ver photo_layout.php).
+    foreach (packPhotoRows($items) as $photoRow) {
+        $row = array_map(static fn (array $item): array => ['rid'=>$item['rid'], 'id'=>$item['id'], 'cx'=>(int) round($item['displayWidth'] * 12700), 'cy'=>(int) round($item['displayHeight'] * 12700)], $photoRow);
+        $body->appendChild(imageRowParagraph($document, $row));
+    }
     if ($isTitle && $entryStart > 0 && $body->childNodes->length > $entryStart) startOnNewPage($document, $body->childNodes->item($entryStart));
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {

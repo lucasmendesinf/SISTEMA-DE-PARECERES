@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/final_text_helper.php';
+require_once __DIR__ . '/photo_layout.php';
 require_once __DIR__ . '/download_photo_refs.php';
 
 function iniBytes(string $value): int {
@@ -161,26 +162,20 @@ final class PdfLayout {
         $this->pages[$this->page]['images'][$image['name']] = true;
         return ['width' => $width, 'height' => $height, 'bottom' => $y];
     }
-    public function imageRow(array $images): void {
-        if (!$images) return;
-        $prepared = [];
-        // Fotos das vivencias em linhas de 3, ocupando a mesma largura que as
-        // linhas de 2 ocupavam (468 pt): cada foto ate 148 x 220 pt.
-        foreach (array_slice($images, 0, 3) as $image) {
-            $scale = min(148.0 / $image['width'], 219.6 / $image['height']);
-            $prepared[] = ['image' => $image, 'width' => $image['width'] * $scale, 'height' => $image['height'] * $scale];
+    /** Desenha uma linha de fotos ja dimensionadas por packPhotoRows, centrada na area do texto. */
+    public function imageRow(array $row): void {
+        if (!$row) return;
+        $rowHeight = max(array_column($row, 'displayHeight'));
+        $this->ensure($rowHeight + 12);
+        $total = array_sum(array_column($row, 'displayWidth')) + (count($row) - 1) * PHOTO_GAP;
+        $x = 85.0 + (PHOTO_TEXT_WIDTH - $total) / 2; $y = $this->y() - $rowHeight;
+        foreach ($row as $item) {
+            $imageY = $y + ($rowHeight - $item['displayHeight']);
+            $this->pages[$this->page]['content'] .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /%s Do Q\n", $item['displayWidth'], $item['displayHeight'], $x, $imageY, $item['name']);
+            $this->pages[$this->page]['images'][$item['name']] = true;
+            $x += $item['displayWidth'] + PHOTO_GAP;
         }
-        $rowHeight = max(array_column($prepared, 'height'));
-        $this->ensure($rowHeight + 20);
-        $total = array_sum(array_column($prepared, 'width')) + (count($prepared) - 1) * 12;
-        $x = (595 - $total) / 2; $y = $this->y() - $rowHeight;
-        foreach ($prepared as $item) {
-            $imageY = $y + ($rowHeight - $item['height']);
-            $this->pages[$this->page]['content'] .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /%s Do Q\n", $item['width'], $item['height'], $x, $imageY, $item['image']['name']);
-            $this->pages[$this->page]['images'][$item['image']['name']] = true;
-            $x += $item['width'] + 12;
-        }
-        $this->setY($y - 18);
+        $this->setY($y - 14);
     }
 }
 
@@ -311,7 +306,7 @@ foreach ($entryBlocks as $entry) {
             if ($noteBlock !== '') $layout->paragraph($noteBlock, $entry['title'] ? 'F2' : 'F1');
         }
     }
-    foreach (array_chunk($entry['images'], 3) as $row) $layout->imageRow($row);
+    foreach (packPhotoRows($entry['images']) as $row) $layout->imageRow($row);
     $hasContent = true;
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {

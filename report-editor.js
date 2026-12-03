@@ -440,7 +440,7 @@ function documentDraftHtml() {
   // botoes; data-entry-index permite voltar a revisao exatamente nesse bloco.
   const entries = wizardEntries().map((entry, index) => {
     const note = entry.photoNote ? entryNoteParagraphs(entry.photoNote).map(part => `<p>${esc(part)}</p>`).join('') : '';
-    const photos = entry.photos?.length ? `<div class="activity-photos">${entry.photos.map(src => `<img src="${src}" alt="Foto da vivência">`).join('')}</div>` : '';
+    const photos = entry.photos?.length ? `<div class="activity-photos">${entry.photos.map(src => `<img src="${src}" alt="Foto da vivência" onload="this.classList.toggle('is-landscape', this.naturalWidth > this.naturalHeight * 1.05)">`).join('')}</div>` : '';
     // A marca de nova pagina so aparece se houver algo antes do bloco.
     const startsPage = entry.isTitle && (index > 0 || mainParagraphs().length > 0 || identificationVisible());
     return `

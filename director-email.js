@@ -343,7 +343,7 @@
 
   // Versao do gerador dos arquivos finais. Aumente quando o Word/PDF mudar de forma que
   // arquivos ja guardados na entrega precisem ser refeitos (ex.: foto do aluno).
-  const OFFICIAL_FILES_VERSION = 4;
+  const OFFICIAL_FILES_VERSION = 5;
 
   async function saveOfficialFile(reportId, type, blob, fileName) {
     const form = new FormData();

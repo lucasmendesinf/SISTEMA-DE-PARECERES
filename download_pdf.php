@@ -163,9 +163,19 @@ final class PdfLayout {
         return ['width' => $width, 'height' => $height, 'bottom' => $y];
     }
     /** Desenha uma linha de fotos ja dimensionadas por packPhotoRows, centrada na folha. */
-    public function imageRow(array $row): void {
+    public function imageRow(array $row, float $reserve = 0): void {
         if (!$row) return;
         $rowHeight = max(array_column($row, 'displayHeight'));
+        // Nao cabe no fim da pagina: reduz um pouco a linha em vez de deixar o espaco em branco.
+        $free = $this->y() - PHOTO_PAGE_BOTTOM - 12.5;
+        // $reserve: espaco para a data final nao ficar sozinha na pagina seguinte.
+        if (($free - $reserve) / $rowHeight >= PHOTO_MIN_SCALE) $free -= $reserve;
+        $scale = $free / $rowHeight;
+        if ($scale < 1 && $scale >= PHOTO_MIN_SCALE) {
+            foreach ($row as &$item) { $item['displayWidth'] *= $scale; $item['displayHeight'] *= $scale; }
+            unset($item);
+            $rowHeight *= $scale;
+        }
         $this->ensure($rowHeight + 12);
         $total = array_sum(array_column($row, 'displayWidth')) + (count($row) - 1) * PHOTO_GAP;
         $x = (PHOTO_PAGE_WIDTH - $total) / 2; $y = $this->y() - $rowHeight;
@@ -307,7 +317,9 @@ foreach ($entryBlocks as $entry) {
             if ($noteBlock !== '') $layout->paragraph($noteBlock, $entry['title'] ? 'F2' : 'F1');
         }
     }
-    foreach (packPhotoRows($entry['images']) as $row) $layout->imageRow($row);
+    $photoRows = packPhotoRows($entry['images']);
+    $isLastEntry = $entry === end($entryBlocks) && !finalTextBlocks($finalText);
+    foreach ($photoRows as $index => $row) $layout->imageRow($row, $isLastEntry && $index === count($photoRows) - 1 ? 28 : 0);
     $hasContent = true;
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {

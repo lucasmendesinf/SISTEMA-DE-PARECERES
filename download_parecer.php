@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/final_text_helper.php';
 require_once __DIR__ . '/photo_layout.php';
+require_once __DIR__ . '/word_photo_fit.php';
 require_once __DIR__ . '/download_photo_refs.php';
 
 // -----------------------------------------------------------------------------
@@ -588,6 +589,7 @@ while ($body->firstChild) {
 }
 
 $imageCounter = 100;
+$photoRowNodes = [];
 // Imagem do cabecalho: quando existe, substitui o cabecalho de texto e o logotipo.
 $headerImageParagraph = null;
 if ($headerImage !== '' && ($image = addImageToDocx($zip, $headerImage, $imageCounter))) {
@@ -644,7 +646,7 @@ foreach ($entries as $entryIndex => $entry) {
     // Retratos: 3 por linha; paisagens maiores, 2 por linha (ver photo_layout.php).
     foreach (packPhotoRows($items) as $photoRow) {
         $row = array_map(static fn (array $item): array => ['rid'=>$item['rid'], 'id'=>$item['id'], 'cx'=>(int) round($item['displayWidth'] * 12700), 'cy'=>(int) round($item['displayHeight'] * 12700)], $photoRow);
-        $body->appendChild(imageRowParagraph($document, $row));
+        $photoRowNodes[] = $body->appendChild(imageRowParagraph($document, $row));
     }
     if ($isTitle && $entryStart > 0 && $body->childNodes->length > $entryStart) startOnNewPage($document, $body->childNodes->item($entryStart));
 }
@@ -659,6 +661,11 @@ foreach (finalTextBlocks($finalText) as $finalBlock) {
 $months = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 $today = new DateTime();
 $body->appendChild(paragraph($document, 'Curitiba, ' . $today->format('d') . ' de ' . $months[(int) $today->format('n') - 1] . ' de ' . $today->format('Y') . '.', ['align' => 'right', 'after' => 0]));
+// Linhas de fotos que nao caberiam no fim da pagina sao reduzidas para caber.
+$pageWidth = 612.0; $pageHeight = 792.0;
+$pageSize = $sectionCopy ? $xpath->query('./w:pgSz', $sectionCopy)->item(0) : null;
+if ($pageSize) { $pageWidth = wordNumber($pageSize, 'w', 12240) / 20; $pageHeight = wordNumber($pageSize, 'h', 15840) / 20; }
+fitPhotoRowsToPages($body, $photoRowNodes, $pageWidth - (1701 + 1134) / 20, $pageHeight - (1701 + 1134) / 20, ($_POST['documentType'] ?? '') === 'portfolio', $documentFont);
 if ($sectionCopy) {
     $margins = $xpath->query('./w:pgMar', $sectionCopy)->item(0);
     if ($margins) {

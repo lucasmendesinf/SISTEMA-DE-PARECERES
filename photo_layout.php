@@ -7,6 +7,10 @@
 const PHOTO_ROW_WIDTH = 523.0;
 const PHOTO_PAGE_WIDTH = 595.0;
 const PHOTO_GAP = 6.1;
+// Para aproveitar o fim da pagina, uma linha de fotos pode ser reduzida ate esta fracao.
+const PHOTO_MIN_SCALE = 0.6;
+const PHOTO_FIT_MARGIN = 8.0;
+const PHOTO_PAGE_BOTTOM = 40.0; // rodape do PDF
 
 function photoDisplaySize(float $width, float $height): array
 {

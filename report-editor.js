@@ -440,7 +440,7 @@ function documentDraftHtml() {
   // botoes; data-entry-index permite voltar a revisao exatamente nesse bloco.
   const entries = wizardEntries().map((entry, index) => {
     const note = entry.photoNote ? entryNoteParagraphs(entry.photoNote).map(part => `<p>${esc(part)}</p>`).join('') : '';
-    const photos = entry.photos?.length ? `<div class="activity-photos">${entry.photos.map(src => `<img src="${src}" alt="Foto da vivência" onload="this.classList.toggle('is-landscape', this.naturalWidth > this.naturalHeight * 1.05)">`).join('')}</div>` : '';
+    const photos = entry.photos?.length ? `<div class="activity-photos">${entry.photos.map(src => `<img src="${src}" alt="Foto da vivência" onload="fitDocumentPhoto(this)">`).join('')}</div>` : '';
     // A marca de nova pagina so aparece se houver algo antes do bloco.
     const startsPage = entry.isTitle && (index > 0 || mainParagraphs().length > 0 || identificationVisible());
     return `
@@ -1171,3 +1171,41 @@ window.addEventListener('pagehide', () => {
   ensureLocalWizardDraft();
   persistWizard();
 });
+
+// Marca a orientacao da foto da previa e recorta as faixas cinza (#f6f8f6) gravadas
+// pelo editor de imagem antigo; o Word e o PDF fazem o mesmo no servidor.
+function fitDocumentPhoto(image) {
+  const width = image.naturalWidth, height = image.naturalHeight;
+  image.classList.toggle('is-landscape', width > height * 1.05);
+  if (!width || !height || image.dataset.trimmed) return;
+  image.dataset.trimmed = '1';
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const context = canvas.getContext('2d', {willReadFrequently: true});
+  context.drawImage(image, 0, 0);
+  let pixels;
+  try { pixels = context.getImageData(0, 0, width, height).data; } catch (error) { return; }
+  const isPadding = (column, position) => {
+    const length = column ? height : width;
+    for (let i = 0; i < 48; i += 1) {
+      const other = Math.floor(i * (length - 1) / 47);
+      const at = 4 * (column ? other * width + position : position * width + other);
+      if (Math.abs(pixels[at] - 246) > 7 || Math.abs(pixels[at + 1] - 248) > 7 || Math.abs(pixels[at + 2] - 246) > 7) return false;
+    }
+    return true;
+  };
+  for (const column of [true, false]) {
+    const size = column ? width : height;
+    let before = 0, after = 0;
+    while (before < size / 2 && isPadding(column, before)) before += 1;
+    while (after < size / 2 && isPadding(column, size - 1 - after)) after += 1;
+    if (before < 8 || after < 8 || Math.abs(before - after) > 4 || size - before - after < 20) continue;
+    const output = document.createElement('canvas');
+    output.width = column ? width - before - after - 2 : width;
+    output.height = column ? height : height - before - after - 2;
+    output.getContext('2d').drawImage(canvas, column ? before + 1 : 0, column ? 0 : before + 1, output.width, output.height, 0, 0, output.width, output.height);
+    image.src = output.toDataURL('image/jpeg', .9);
+    delete image.dataset.trimmed;
+    return;
+  }
+}

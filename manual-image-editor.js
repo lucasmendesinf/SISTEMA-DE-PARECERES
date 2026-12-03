@@ -304,6 +304,17 @@
         drawNative();
       }
 
+      // Exporta apenas a area ocupada pela foto (o quadro de edicao tem tamanho fixo).
+      function framedPhoto() {
+        const frame = imageFrame;
+        const x = Math.ceil(frame.left), y = Math.ceil(frame.top);
+        const output = document.createElement('canvas');
+        output.width = Math.max(1, Math.floor(frame.left + frame.width + .001) - x);
+        output.height = Math.max(1, Math.floor(frame.top + frame.height + .001) - y);
+        output.getContext('2d').drawImage(nativeEditor.canvas, x, y, output.width, output.height, 0, 0, output.width, output.height);
+        return output.toDataURL('image/jpeg', .9);
+      }
+
       function nativeApplyBar() {
         if (!nativeEditor) return;
         const area = nativeArea();
@@ -634,7 +645,7 @@
         if (!fabricCanvas && !nativeEditor) await enterCanvas(currentUrl);
         if (nativeEditor) {
           drawNative(false);
-          const photo = nativeEditor.canvas.toDataURL('image/jpeg', .9);
+          const photo = framedPhoto();
           if (await confirmEditedPhoto(photo)) close(queue ? {action: 'save', photo} : photo);
           else drawNative(true);
           return;

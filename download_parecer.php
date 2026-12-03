@@ -539,6 +539,7 @@ $text = trim((string) ($_POST['text'] ?? ''));
 $studentPhoto = (string) ($_POST['studentPhoto'] ?? '');
 $entries = json_decode((string) ($_POST['entries'] ?? '[]'), true) ?: [];
 $entries = resolveDownloadPhotoRefs($entries, (int) ($_POST['reportId'] ?? 0));
+$entries = trimEntryPhotos($entries);
 // O texto JSON (com todas as fotos em base64) nao e mais necessario: libera memoria.
 unset($_POST['entries']);
 $headerNetwork = trim((string) ($_POST['headerNetwork'] ?? ''));

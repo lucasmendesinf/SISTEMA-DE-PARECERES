@@ -222,7 +222,7 @@ $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUO
   <script src="experience-fields.js?v=20261102-blocos-1"></script>
   <script src="modal-controls.js?v=20260812-close-x-fix-1"></script>
   <script src="report-type-badge.js?v=20261107-tipo-cor-2"></script>
-  <script src="report-editor.js?v=20261203-layout-fotos-1"></script>
+  <script src="report-editor.js?v=20261203-fotos-sem-faixa-1"></script>
   <script src="performance-optimizations.js?v=20260812-local-draft-open-1"></script>
   <script src="document-style-settings.js?v=20261203-titulo-bloco-1"></script>
   <script src="mercado-pago-settings.js?v=20260702-initial-setup-1"></script>
@@ -230,7 +230,7 @@ $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUO
   <script src="text-ai-review.js?v=20260908-mobile-image-editor-1"></script>
   <script src="document-button-fix.js?v=20260717-require-student-1"></script>
   <script src="final-text-editor.js?v=20261203-titulo-bloco-1"></script>
-  <script src="director-email.js?v=20261203-layout-fotos-3"></script>
+  <script src="director-email.js?v=20261203-fotos-sem-faixa-1"></script>
   <script src="report-duplicate.js?v=20261203-titulo-bloco-1"></script>
   <script src="marketing-notice.js?v=20260717-menu-permissions-1"></script>
   <script src="terms-consent.js?v=20260716-terms-before-onboarding-1"></script>
@@ -244,7 +244,7 @@ $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUO
   <script src="pwa-admin.js?v=20260908-mobile-image-editor-1"></script>
   <script src="pwa-install.js?v=20260908-mobile-image-editor-1"></script>
   <script src="image-editor-permissions.js?v=20260702-combined-image-editor-1"></script>
-  <script src="manual-image-editor.js?v=20260908-mobile-image-editor-1"></script>
+  <script src="manual-image-editor.js?v=20261203-fotos-sem-faixa-1"></script>
   <script src="ai-face-editor.js?v=20260702-combined-image-editor-1"></script>
   <script src="image-editor-flow.js?v=20261109-fotos-leves-1"></script>
   <script src="document-image-zoom.js?v=20260702-document-image-zoom-front-1"></script>

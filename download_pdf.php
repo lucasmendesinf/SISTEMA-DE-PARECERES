@@ -226,6 +226,7 @@ $documentType = ($_POST['documentType'] ?? '') === 'portfolio' ? 'PORTFÓLIO' : 
 $text = trim((string) ($_POST['text'] ?? ''));
 $entries = json_decode((string) ($_POST['entries'] ?? '[]'), true) ?: [];
 $entries = resolveDownloadPhotoRefs($entries, (int) ($_POST['reportId'] ?? 0));
+$entries = trimEntryPhotos($entries);
 $headerNetwork = trim((string) ($_POST['headerNetwork'] ?? ''));
 $headerSchool = trim((string) ($_POST['headerSchool'] ?? ''));
 $headerContact = trim((string) ($_POST['headerContact'] ?? ''));

@@ -10,3 +10,10 @@
 .final-text-entry .final-text-image img{max-width:260px;max-height:140px}
 dialog.wizard .document-header.document-header-image,.document-header.document-header-image{display:block!important;grid-template-columns:none!important}
 dialog.wizard .document-header.document-header-image img,.document-header.document-header-image img{display:block!important;width:100%!important;max-width:100%!important;max-height:150px!important;margin:0 0 6px!important;object-fit:contain!important}
+.document-entry.is-title p{font-weight:700!important;color:#1f2d27!important}
+.page-break-marker{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:#6553b7;font:700 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.page-break-marker::before,.page-break-marker::after{content:"";flex:1;border-top:2px dashed #b9afe6}
+.entry-title-option{display:inline-flex;align-items:center;gap:6px;font:700 12px Arial,sans-serif;color:#236b52;cursor:pointer}
+.entry-title-option input{width:auto;margin:0}
+.review-box:has(.doc-uppercase),.review-box:has(.doc-uppercase) *{text-transform:uppercase!important}
+.review-box:has(.doc-uppercase) button,.review-box:has(.doc-uppercase) label{text-transform:none!important}

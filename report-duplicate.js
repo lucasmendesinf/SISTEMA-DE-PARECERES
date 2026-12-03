@@ -78,7 +78,8 @@
         .map(entry => ({
           activityIds: entry.activityIds,
           photoNote: forOtherChild ? nameToTag(entry.photoNote, sourceStudent?.name) : entry.photoNote,
-          photos: entry.photos
+          photos: entry.photos,
+          ...(entry.isTitle ? {isTitle: true} : {})
         }))
         .filter(hasWizardEntryContent);
       const targetType = targetTypeFor(source, mode);
@@ -102,7 +103,8 @@
         entries,
         useFinalText,
         finalText,
-        showHeader: source.showHeader,
+        // Mudando o tipo do documento, vale o padrao do novo tipo (portfolio sem cabecalho).
+        showHeader: forOtherChild ? source.showHeader : undefined,
         finalTextTouched: true
       };
       const current = wizard;

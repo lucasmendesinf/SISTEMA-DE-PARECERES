@@ -39,7 +39,7 @@ try {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
     );
 
-    $schemaVersion = '2026-11-11-versao-arquivos-1';
+    $schemaVersion = '2026-12-03-bloco-titulo-1';
     $addColumnIfMissing = function (PDO $pdo, string $table, string $column, string $definition): void {
         $quotedTable = '`' . str_replace('`', '``', $table) . '`';
         $stmt = $pdo->prepare("SHOW COLUMNS FROM {$quotedTable} LIKE ?");
@@ -211,6 +211,7 @@ try {
         INDEX idx_parecer_arquivos_usuario (usuario_id, parecer_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $addColumnIfMissing($pdo, 'parecer_arquivos', 'gerador_versao', 'gerador_versao SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER tamanho');
+    $addColumnIfMissing($pdo, 'parecer_blocos', 'titulo', 'titulo TINYINT(1) NOT NULL DEFAULT 0');
     $pdo->exec("CREATE TABLE IF NOT EXISTS ai_model_prices (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         provider VARCHAR(40) NOT NULL,
@@ -3140,9 +3141,9 @@ try {
             $rows = $query->fetchAll(PDO::FETCH_ASSOC);
         }
         $activityQuery=$pdo->prepare('SELECT atividade_id FROM parecer_atividades WHERE parecer_id=?');
-        $blockQuery=$pdo->prepare('SELECT ordem,texto,activity_ids FROM parecer_blocos WHERE parecer_id=? ORDER BY ordem,id');
+        $blockQuery=$pdo->prepare('SELECT ordem,texto,activity_ids,titulo FROM parecer_blocos WHERE parecer_id=? ORDER BY ordem,id');
         $attachmentQuery=$summary?null:$pdo->prepare('SELECT ordem,contexto,arquivo,mime_type,SHA2(arquivo,256) AS h FROM parecer_anexos WHERE parecer_id=? ORDER BY ordem,id');
-        $result=[]; foreach($rows as $row){$activityIds=[];$entries=[];if($summary){$activityIds=array_fill(0,max(0,(int)($row['activity_count']??0)),0);}else{$activityQuery->execute([$row['id']]);$activityIds=array_map('intval',$activityQuery->fetchAll(PDO::FETCH_COLUMN));$blockQuery->execute([$row['id']]);foreach($blockQuery->fetchAll(PDO::FETCH_ASSOC) as $block){$ids=json_decode((string)($block['activity_ids']??'[]'),true);$entries[(int)$block['ordem']]=['activityIds'=>is_array($ids)?array_map('intval',$ids):[],'photoNote'=>(string)($block['texto']??''),'photos'=>[],'photoHashes'=>[]];}if($attachmentQuery){$attachmentQuery->execute([$row['id']]);foreach($attachmentQuery->fetchAll(PDO::FETCH_ASSOC) as $file){$key=(int)($file['ordem']??0);if(!isset($entries[$key]))$entries[$key]=['activityIds'=>[],'photoNote'=>(string)($file['contexto']??''),'photos'=>[],'photoHashes'=>[]];$entries[$key]['photos'][]='data:'.$file['mime_type'].';base64,'.base64_encode($file['arquivo']);$entries[$key]['photoHashes'][]=(string)($file['h']??'');}}}ksort($entries);$result[]=['id'=>(int)$row['id'],'databaseId'=>(int)$row['id'],'periodId'=>(int)$row['periodo_id'],'studentId'=>'db-'.$row['crianca_id'],'name'=>$row['nome'],'birthDate'=>$row['data_nascimento'],'classId'=>(int)$row['turma_id'],'text'=>$row['texto'],'useFinalText'=>(bool)($row['usar_texto_final']??0),'finalText'=>(string)($row['texto_final']??''),'showHeader'=>array_key_exists('exibir_cabecalho',$row)&&$row['exibir_cabecalho']!==null?((int)$row['exibir_cabecalho']===1):null,'documentType'=>$row['tipo_documento']==='portfolio'?'portfolio':'parecer','activityIds'=>$activityIds,'entries'=>array_values($entries),'hasFullData'=>!$summary,'status'=>$row['status']==='concluido'?'done':'draft','deliveredAt'=>$row['status']==='concluido'?$row['updated_at']:null];}
+        $result=[]; foreach($rows as $row){$activityIds=[];$entries=[];if($summary){$activityIds=array_fill(0,max(0,(int)($row['activity_count']??0)),0);}else{$activityQuery->execute([$row['id']]);$activityIds=array_map('intval',$activityQuery->fetchAll(PDO::FETCH_COLUMN));$blockQuery->execute([$row['id']]);foreach($blockQuery->fetchAll(PDO::FETCH_ASSOC) as $block){$ids=json_decode((string)($block['activity_ids']??'[]'),true);$entries[(int)$block['ordem']]=['activityIds'=>is_array($ids)?array_map('intval',$ids):[],'photoNote'=>(string)($block['texto']??''),'photos'=>[],'photoHashes'=>[],'isTitle'=>!empty($block['titulo'])];}if($attachmentQuery){$attachmentQuery->execute([$row['id']]);foreach($attachmentQuery->fetchAll(PDO::FETCH_ASSOC) as $file){$key=(int)($file['ordem']??0);if(!isset($entries[$key]))$entries[$key]=['activityIds'=>[],'photoNote'=>(string)($file['contexto']??''),'photos'=>[],'photoHashes'=>[]];$entries[$key]['photos'][]='data:'.$file['mime_type'].';base64,'.base64_encode($file['arquivo']);$entries[$key]['photoHashes'][]=(string)($file['h']??'');}}}ksort($entries);$result[]=['id'=>(int)$row['id'],'databaseId'=>(int)$row['id'],'periodId'=>(int)$row['periodo_id'],'studentId'=>'db-'.$row['crianca_id'],'name'=>$row['nome'],'birthDate'=>$row['data_nascimento'],'classId'=>(int)$row['turma_id'],'text'=>$row['texto'],'useFinalText'=>(bool)($row['usar_texto_final']??0),'finalText'=>(string)($row['texto_final']??''),'showHeader'=>array_key_exists('exibir_cabecalho',$row)&&$row['exibir_cabecalho']!==null?((int)$row['exibir_cabecalho']===1):null,'documentType'=>$row['tipo_documento']==='portfolio'?'portfolio':'parecer','activityIds'=>$activityIds,'entries'=>array_values($entries),'hasFullData'=>!$summary,'status'=>$row['status']==='concluido'?'done':'draft','deliveredAt'=>$row['status']==='concluido'?$row['updated_at']:null];}
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -3429,8 +3430,8 @@ try {
         $pdo->prepare('DELETE FROM parecer_atividades WHERE parecer_id=?')->execute([$reportId]);
         $link=$pdo->prepare('INSERT IGNORE INTO parecer_atividades (parecer_id,atividade_id) VALUES (?,?)'); foreach(array_unique($ownedActivities) as $activityId){$link->execute([$reportId,$activityId]);}
         $pdo->prepare('DELETE FROM parecer_blocos WHERE parecer_id=?')->execute([$reportId]);
-        $addBlock=$pdo->prepare('INSERT INTO parecer_blocos (parecer_id,ordem,texto,activity_ids) VALUES (?,?,?,?)');
-        foreach(array_values($input['entries']??[]) as $index=>$entry){$ids=array_values(array_intersect(array_map('intval',$entry['activityIds']??[]),$ownedActivities));$addBlock->execute([$reportId,$index,(string)($entry['photoNote']??''),json_encode($ids)]);}
+        $addBlock=$pdo->prepare('INSERT INTO parecer_blocos (parecer_id,ordem,texto,activity_ids,titulo) VALUES (?,?,?,?,?)');
+        foreach(array_values($input['entries']??[]) as $index=>$entry){$ids=array_values(array_intersect(array_map('intval',$entry['activityIds']??[]),$ownedActivities));$addBlock->execute([$reportId,$index,(string)($entry['photoNote']??''),json_encode($ids),!empty($entry['isTitle'])?1:0]);}
         // Fotos ja gravadas (hash) sao copiadas no banco, sem trafegar de novo pela rede.
         // As antigas so sao apagadas depois que as novas foram inseridas.
         $existingPhotos=[]; $oldPhotoIds=[];

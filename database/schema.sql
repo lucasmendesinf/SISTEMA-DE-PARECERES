@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS parecer_atividades (
   CONSTRAINT fk_parecer_atividades_atividade FOREIGN KEY (atividade_id) REFERENCES atividades(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Coluna "titulo" (bloco em negrito que inicia nova pagina) e criada pela API quando falta.
 CREATE TABLE IF NOT EXISTS parecer_blocos (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   parecer_id BIGINT UNSIGNED NOT NULL,

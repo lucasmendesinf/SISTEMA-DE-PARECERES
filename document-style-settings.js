@@ -123,14 +123,16 @@
       documentType: normalizeDocumentType(report.documentType),
       studentPhoto: await documentImageForFile(student.photo || ''),
       reportId: String(report.databaseId || report.id),
+
+      showIdentification: effectiveShowHeader(report.showHeader, report.documentType) ? '1' : '0',
       entries: JSON.stringify(await PortalPhotoSync_entriesForDownload(report.databaseId || report.id, report.entries || [])),
       finalText: report.useFinalText ? (report.finalText || header.finalText || '') : '',
-      headerNetwork: (!effectiveShowHeader(report.showHeader) ? '' : (header.network || '')),
+      headerNetwork: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.network || '')),
 
-      headerImage: (!effectiveShowHeader(report.showHeader) ? '' : headerImageFor(header)),
-      headerSchool: (!effectiveShowHeader(report.showHeader) ? '' : (header.school || '')),
-      headerContact: (!effectiveShowHeader(report.showHeader) ? '' : (header.contact || '')),
-      headerLogo: await documentImageForFile((!effectiveShowHeader(report.showHeader) ? '' : (header.logo || '')), 700)
+      headerImage: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : headerImageFor(header)),
+      headerSchool: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.school || '')),
+      headerContact: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.contact || '')),
+      headerLogo: await documentImageForFile((!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.logo || '')), 700)
     });
     Object.entries(fields).forEach(([name, value]) => {
       const input = document.createElement('input');
@@ -167,14 +169,16 @@
       documentType: normalizeDocumentType(report.documentType),
       studentPhoto: await pdfJpeg(student.photo || ''),
       reportId: String(report.databaseId || report.id),
+
+      showIdentification: effectiveShowHeader(report.showHeader, report.documentType) ? '1' : '0',
       entries: JSON.stringify(entries),
       finalText: report.useFinalText ? (report.finalText || header.finalText || '') : '',
-      headerNetwork: (!effectiveShowHeader(report.showHeader) ? '' : (header.network || '')),
+      headerNetwork: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.network || '')),
 
-      headerImage: (!effectiveShowHeader(report.showHeader) ? '' : headerImageFor(header)),
-      headerSchool: (!effectiveShowHeader(report.showHeader) ? '' : (header.school || '')),
-      headerContact: (!effectiveShowHeader(report.showHeader) ? '' : (header.contact || '')),
-      headerLogo: await pdfJpeg((!effectiveShowHeader(report.showHeader) ? '' : (header.logo || '')))
+      headerImage: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : headerImageFor(header)),
+      headerSchool: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.school || '')),
+      headerContact: (!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.contact || '')),
+      headerLogo: await pdfJpeg((!effectiveShowHeader(report.showHeader, report.documentType) ? '' : (header.logo || '')))
     });
     Object.entries(fields).forEach(([name, value]) => {
       const input = document.createElement('input');

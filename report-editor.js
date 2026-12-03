@@ -7,7 +7,9 @@ function normalizeWizardEntry(entry = {}) {
     photoNote: entry.photoNote || '',
     photos: Array.isArray(entry.photos) ? entry.photos : [],
     // Marca local: bloco que veio de "Informacoes sobre o aluno" (etapa 1).
-    ...(entry.fromMainText ? {fromMainText: true} : {})
+    ...(entry.fromMainText ? {fromMainText: true} : {}),
+    // Bloco "Titulo": fica em negrito e comeca uma nova pagina.
+    ...(entry.isTitle ? {isTitle: true} : {})
   };
 }
 
@@ -17,7 +19,8 @@ function currentWizardEntry() {
     photoNote: wizard.photoNote || '',
     photos: wizard.photos || [],
     // Mantem a marca de bloco vindo de "Informacoes sobre o aluno" ao editar.
-    fromMainText: !!wizard.activeFromMainText
+    fromMainText: !!wizard.activeFromMainText,
+    isTitle: !!wizard.activeIsTitle
   });
 }
 
@@ -31,6 +34,7 @@ function setActiveWizardEntry(entry = {}) {
   wizard.photoNote = normalized.photoNote;
   wizard.photos = [...normalized.photos];
   wizard.activeFromMainText = !!normalized.fromMainText;
+  wizard.activeIsTitle = !!normalized.isTitle;
 }
 
 function clearActiveWizardEntry() {
@@ -39,6 +43,7 @@ function clearActiveWizardEntry() {
   wizard.photos = [];
   delete wizard.editingEntryIndex;
   delete wizard.activeFromMainText;
+  delete wizard.activeIsTitle;
 }
 
 function addedActivityIdsOutsideCurrentEntry() {
@@ -67,7 +72,8 @@ function setRegisteredActivitySelectionLock(activeInput, locked) {
 function splitEntriesByParagraph(entries) {
   return entries.flatMap(entry => {
     const paragraphs = entryNoteParagraphs(entry.photoNote);
-    if (paragraphs.length <= 1) return [entry];
+    // Um bloco "Titulo" nao e dividido: todo o conteudo dele e o titulo da pagina.
+    if (paragraphs.length <= 1 || entry.isTitle) return [entry];
     return paragraphs.map((paragraph, index) => ({
       activityIds: [...(entry.activityIds || [])],
       photoNote: paragraph,
@@ -385,6 +391,21 @@ function removeEntry(index) {
   wizardReviewV2();
 }
 
+// Marca o bloco como "Titulo": negrito e inicio de nova pagina no documento.
+function toggleEntryTitle(index, input) {
+  const entries = wizardEntries();
+  if (!entries[index]) return;
+  if (input.checked) entries[index].isTitle = true;
+  else delete entries[index].isTitle;
+  wizard.entries = entries;
+  clearActiveWizardEntry();
+  wizard.focusEntryIndex = index;
+  persistWizard();
+  if (typeof scheduleWizardAutosave === 'function') scheduleWizardAutosave();
+  wizardReviewV2();
+}
+window.toggleEntryTitle = toggleEntryTitle;
+
 function openDraftWithSavedImages() {
   // Texto principal de pareceres antigos vira blocos, como o das vivencias.
   moveMainTextToEntries();
@@ -420,17 +441,23 @@ function documentDraftHtml() {
   const entries = wizardEntries().map((entry, index) => {
     const note = entry.photoNote ? entryNoteParagraphs(entry.photoNote).map(part => `<p>${esc(part)}</p>`).join('') : '';
     const photos = entry.photos?.length ? `<div class="activity-photos">${entry.photos.map(src => `<img src="${src}" alt="Foto da vivência">`).join('')}</div>` : '';
+    // A marca de nova pagina so aparece se houver algo antes do bloco.
+    const startsPage = entry.isTitle && (index > 0 || mainParagraphs().length > 0 || identificationVisible());
     return `
-      <section class="document-entry editable-entry" data-entry-index="${index}">
+      ${startsPage ? '<div class="page-break-marker">Nova página</div>' : ''}
+      <section class="document-entry editable-entry${entry.isTitle ? ' is-title' : ''}" data-entry-index="${index}">
         ${note}${photos}
         ${readOnly ? '' : `<div class="entry-actions">
           <button type="button" onclick="editEntry(${index})">Editar texto/imagens</button>
           <button type="button" onclick="removeEntry(${index})">Remover bloco</button>
+          <label class="entry-title-option"><input type="checkbox" ${entry.isTitle ? 'checked' : ''} onchange="toggleEntryTitle(${index}, this)"> Título</label>
         </div>`}
       </section>
     `;
   }).join('');
-  return `${paragraphs || (entries ? '' : '<p class="muted">Nenhum texto informado.</p>')}${entries}${finalTextHtml()}`;
+  const content = `${paragraphs || (entries ? '' : '<p class="muted">Nenhum texto informado.</p>')}${entries}${finalTextHtml()}`;
+  // Portfolio: todo o documento e exibido em letras maiusculas.
+  return wizard.documentType === 'portfolio' ? `<div class="doc-uppercase">${content}</div>` : content;
 }
 
 
@@ -449,7 +476,7 @@ function finalTextHtml() {
 }
 
 function finalTextOptionHtml() {
-  return `<label class="final-text-option"><input type="checkbox" ${effectiveShowHeader(wizard.showHeader) ? 'checked' : ''} onchange="toggleWizardHeader(this)"> Exibir cabeçalho</label><label class="final-text-option"><input type="checkbox" ${wizard.useFinalText ? 'checked' : ''} onchange="toggleFinalText(this)"> Adicionar texto no final</label>${wizard.useFinalText ? '<button class="secondary" type="button" onclick="editFinalText()">Editar texto final</button>' : ''}`;
+  return `<label class="final-text-option"><input type="checkbox" ${effectiveShowHeader(wizard.showHeader, wizard.documentType) ? 'checked' : ''} onchange="toggleWizardHeader(this)"> Exibir cabeçalho e dados do aluno</label><label class="final-text-option"><input type="checkbox" ${wizard.useFinalText ? 'checked' : ''} onchange="toggleFinalText(this)"> Adicionar texto no final</label>${wizard.useFinalText ? '<button class="secondary" type="button" onclick="editFinalText()">Editar texto final</button>' : ''}`;
 }
 
 function toggleFinalText(input) {

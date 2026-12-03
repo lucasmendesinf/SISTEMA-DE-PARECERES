@@ -68,6 +68,7 @@ final class PdfLayout {
             if ($char === ' ') { $width += 0.28; continue; }
             if (str_contains('.,;:!|ijlI', $char)) { $width += 0.24; continue; }
             if (str_contains('mwMW@', $char)) { $width += 0.78; continue; }
+            if (!empty($GLOBALS['pdfAllCaps']) && (ctype_upper($char) || ord($char) >= 0xC0)) { $width += 0.69; continue; }
             if (ctype_upper($char)) { $width += 0.62; continue; }
             $width += 0.50;
         }
@@ -121,7 +122,7 @@ final class PdfLayout {
         $width = strlen(pdfEscape($text)) * $size * 0.52;
         $this->line($text, max(36, (595 - $width) / 2), $size, $font, $leading, $color);
     }
-    public function paragraph(string $text): void {
+    public function paragraph(string $text, string $font = 'F1'): void {
         $left = 85.0;
         $right = 57.0;
         $indent = 35.0;
@@ -136,8 +137,8 @@ final class PdfLayout {
             foreach ($lines as $index => $line) {
                 $x = $index === 0 ? $left + $indent : $left;
                 $width = $index === 0 ? $bodyWidth - $indent : $bodyWidth;
-                if ($index < $lastIndex) $this->justifiedLine($line, $x, $width, $this->bodySize, 'F1', $this->bodyLeading);
-                else $this->line($line, $x, $this->bodySize, 'F1', $this->bodyLeading);
+                if ($index < $lastIndex && $font === 'F1') $this->justifiedLine($line, $x, $width, $this->bodySize, $font, $this->bodyLeading);
+                else $this->line($line, $x, $this->bodySize, $font, $this->bodyLeading);
             }
             $this->setY($this->y() - 7);
         }
@@ -256,8 +257,16 @@ foreach ($entries as $entry) {
         $image = registerJpegImage((string) $photo, $images);
         if ($image) $entryImages[] = $image;
     }
-    $entryBlocks[] = ['note' => trim((string) ($entry['photoNote'] ?? '')), 'images' => $entryImages];
+    $entryBlocks[] = ['note' => trim((string) ($entry['photoNote'] ?? '')), 'images' => $entryImages, 'title' => !empty($entry['isTitle'])];
 }
+
+// Portfolio: todo o texto em letras maiusculas.
+$allCaps = ($_POST['documentType'] ?? '') === 'portfolio';
+$GLOBALS['pdfAllCaps'] = $allCaps;
+$upper = static fn(string $value): string => $allCaps ? mb_strtoupper($value, 'UTF-8') : $value;
+$name = $upper($name); $className = $upper($className); $period = $upper($period); $text = $upper($text);
+$headerNetwork = $upper($headerNetwork); $headerSchool = $upper($headerSchool); $headerContact = $upper($headerContact);
+foreach ($entryBlocks as $blockIndex => $block) $entryBlocks[$blockIndex]['note'] = $upper($block['note']);
 
 $layout = new PdfLayout($documentFontSize);
 if ($headerImage) {
@@ -273,6 +282,10 @@ if ($headerImage) {
 
 $birthObject = DateTime::createFromFormat('Y-m-d', $birthDate);
 $birth = $birthObject ? $birthObject->format('d/m/Y') : ($birthDate ?: 'Não informado');
+// Identificacao (dados do aluno, foto e titulo do documento) segue a mesma regra do cabecalho.
+$showIdentification = (string) ($_POST['showIdentification'] ?? '1') !== '0';
+$hasContent = (bool) ($headerImage || $headerLogo || $headerNetwork !== '' || $headerSchool !== '' || $headerContact !== '');
+if ($showIdentification) {
 $studentBlockTop = $layout->y();
 $photoBottom = $studentBlockTop - 92;
 if ($studentPhoto) {
@@ -285,19 +298,25 @@ $layout->line('TURMA: ' . $className, 36, 10, 'F2', 20, $detailColor);
 $layout->line('ANO: ' . date('Y'), 36, 10, 'F2', 20, $detailColor);
 $layout->setY(min($layout->y(), $photoBottom) - 34);
 $layout->centered($documentType . ' - ' . mb_strtoupper($period, 'UTF-8'), $documentFontSize, 'F2', 30, $detailColor);
-$layout->paragraph($text);
+$hasContent = true;
+}
+if (trim($text) !== '') { $layout->paragraph($text); $hasContent = true; }
 foreach ($entryBlocks as $entry) {
+    if ($entry['note'] === '' && !$entry['images']) continue;
+    // Bloco "Titulo": negrito e inicio de nova pagina (se ja houver conteudo antes).
+    if ($entry['title'] && $hasContent) $layout->newPage();
     if ($entry['note'] !== '') {
         foreach (preg_split('/\R+/u', $entry['note']) ?: [] as $noteBlock) {
             $noteBlock = trim($noteBlock);
-            if ($noteBlock !== '') $layout->paragraph($noteBlock);
+            if ($noteBlock !== '') $layout->paragraph($noteBlock, $entry['title'] ? 'F2' : 'F1');
         }
     }
     foreach (array_chunk($entry['images'], 3) as $row) $layout->imageRow($row);
+    $hasContent = true;
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {
     if ($finalBlock['type'] === 'text') {
-        $layout->paragraph($finalBlock['text']);
+        $layout->paragraph($upper($finalBlock['text']));
     } elseif (($finalImage = registerJpegImage($finalBlock['src'], $images))) {
         $layout->image($finalImage, 36, 200, 85, true);
     }
@@ -305,7 +324,7 @@ foreach (finalTextBlocks($finalText) as $finalBlock) {
 $layout->setY($layout->y() - 8);
 $months = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 $dateText = 'Curitiba, ' . date('d') . ' de ' . $months[(int) date('n') - 1] . ' de ' . date('Y') . '.';
-$layout->line($dateText, 315, 11, 'F1', 18);
+$layout->line($upper($dateText), $allCaps ? 280 : 315, 11, 'F1', 18);
 
 $objects = ['<< /Type /Catalog /Pages 2 0 R >>', ''];
 $fontRegular = addObject($objects, '<< /Type /Font /Subtype /Type1 /BaseFont /' . $pdfFonts[0] . ' /Encoding /WinAnsiEncoding >>');

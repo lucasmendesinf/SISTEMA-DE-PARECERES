@@ -185,6 +185,46 @@ function paragraph(DOMDocument $document, string $value, array $options = []): D
     return $p;
 }
 
+/** Liga "tudo em maiusculas" em todos os trechos de texto do documento. */
+function applyAllCaps(DOMDocument $document): void
+{
+    $w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    $runs = [];
+    foreach ($document->getElementsByTagNameNS($w, 'r') as $run) $runs[] = $run;
+    foreach ($runs as $run) {
+        $properties = null;
+        foreach ($run->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->localName === 'rPr') { $properties = $child; break; }
+        }
+        if (!$properties) {
+            $properties = $document->createElementNS($w, 'w:rPr');
+            $run->insertBefore($properties, $run->firstChild);
+        }
+        // A ordem dos elementos importa para o Word: caps vem depois de fontes/negrito/italico.
+        $before = null;
+        foreach ($properties->childNodes as $child) {
+            if ($child instanceof DOMElement && !in_array($child->localName, ['rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs'], true)) { $before = $child; break; }
+        }
+        $properties->insertBefore($document->createElementNS($w, 'w:caps'), $before);
+    }
+}
+
+/** Faz o paragrafo comecar em uma nova pagina. */
+function startOnNewPage(DOMDocument $document, DOMNode $node): void
+{
+    $w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    if (!$node instanceof DOMElement || $node->localName !== 'p') return;
+    $properties = null;
+    foreach ($node->childNodes as $child) {
+        if ($child instanceof DOMElement && $child->localName === 'pPr') { $properties = $child; break; }
+    }
+    if (!$properties) {
+        $properties = $document->createElementNS($w, 'w:pPr');
+        $node->insertBefore($properties, $node->firstChild);
+    }
+    $properties->insertBefore($document->createElementNS($w, 'w:pageBreakBefore'), $properties->firstChild);
+}
+
 function appendTextParagraphs(DOMElement $body, DOMDocument $document, string $text, array $options = []): void
 {
     foreach (preg_split('/\R+/u', trim($text)) ?: [] as $block) {
@@ -554,15 +594,19 @@ if ($headerImageParagraph) {
     $body->appendChild(identificationTable($document, $headerLines, $headerLogoParagraph, 14, $detailColor));
     $body->appendChild(paragraph($document, '', ['after'=>180]));
 }
+// Identificacao (dados do aluno, foto e titulo do documento) segue a mesma regra do cabecalho.
+$showIdentification = (string) ($_POST['showIdentification'] ?? '1') !== '0';
 $studentPhotoParagraph = null;
-if ($studentPhoto !== '' && ($image = addImageToDocx($zip, $studentPhoto, $imageCounter))) {
+if ($showIdentification && $studentPhoto !== '' && ($image = addImageToDocx($zip, $studentPhoto, $imageCounter))) {
     $scale = min(1100000 / $image['cx'], 1450000 / $image['cy']);
     $studentPhotoParagraph = imageParagraph($document, $image['rid'], $imageCounter++, 'Foto do aluno', (int)($image['cx']*$scale), (int)($image['cy']*$scale));
     $alignment = $studentPhotoParagraph->firstChild?->getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'jc')->item(0);
     if ($alignment) $alignment->setAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'w:val', 'right');
 }
-$body->appendChild(identificationTable($document,['NOME: '.$name,'D.N.: '.$birth,'TURMA: '.$class,'ANO: '.$year],$studentPhotoParagraph, 20, $detailColor));
-$body->appendChild(paragraph($document, $documentType . ' - ' . mb_strtoupper($period, 'UTF-8'), ['bold' => true, 'size' => $documentFontSize, 'align' => 'center', 'after' => 260, 'color' => $detailColor]));
+if ($showIdentification) {
+    $body->appendChild(identificationTable($document,['NOME: '.$name,'D.N.: '.$birth,'TURMA: '.$class,'ANO: '.$year],$studentPhotoParagraph, 20, $detailColor));
+    $body->appendChild(paragraph($document, $documentType . ' - ' . mb_strtoupper($period, 'UTF-8'), ['bold' => true, 'size' => $documentFontSize, 'align' => 'center', 'after' => 260, 'color' => $detailColor]));
+}
 foreach (preg_split('/\R{2,}/u', $text) as $block) {
     $block = trim(preg_replace('/\s+/u', ' ', $block));
     if ($block !== '') {
@@ -573,7 +617,10 @@ foreach ($entries as $entryIndex => $entry) {
     // Libera as fotos deste bloco do array original (a copia $entry ainda as tem).
     $entries[$entryIndex]['photos'] = [];
     $note = trim((string) ($entry['photoNote'] ?? ''));
-    if ($note !== '') appendTextParagraphs($body, $document, $note, ['align' => 'both', 'indent' => true, 'after' => 120, 'size' => $documentFontSize]);
+    // Bloco "Titulo": texto em negrito e inicio de nova pagina (se ja houver conteudo antes).
+    $isTitle = !empty($entry['isTitle']);
+    $entryStart = $body->childNodes->length;
+    if ($note !== '') appendTextParagraphs($body, $document, $note, ['align' => $isTitle ? 'left' : 'both', 'indent' => !$isTitle, 'bold' => $isTitle, 'after' => 120, 'size' => $documentFontSize]);
     $row = [];
     foreach (($entry['photos'] ?? []) as $photo) if (($image = addImageToDocx($zip, (string) $photo, $imageCounter))) {
         // Fotos das vivencias em linhas de 3 (mesma largura total da antiga linha
@@ -583,6 +630,7 @@ foreach ($entries as $entryIndex => $entry) {
         if (count($row) === 3) { $body->appendChild(imageRowParagraph($document, $row)); $row=[]; }
     }
     if ($row) $body->appendChild(imageRowParagraph($document, $row));
+    if ($isTitle && $entryStart > 0 && $body->childNodes->length > $entryStart) startOnNewPage($document, $body->childNodes->item($entryStart));
 }
 foreach (finalTextBlocks($finalText) as $finalBlock) {
     if ($finalBlock['type'] === 'text') {
@@ -608,6 +656,8 @@ if ($sectionCopy) {
 }
 removeWordProtectionFromDocumentPart($document);
 forceFontInDocumentPart($document, $documentFont);
+// Portfolio: todo o texto em letras maiusculas.
+if (($_POST['documentType'] ?? '') === 'portfolio') applyAllCaps($document);
 docxWrite($zip, 'word/document.xml', $document->saveXML());
 docxFlushParts($zip);
 if (!$zip->close()) throw new RuntimeException('Falha ao montar o arquivo .docx.');

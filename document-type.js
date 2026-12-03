@@ -1,6 +1,6 @@
 function normalizeDocumentType(value){return value==='portfolio'?'portfolio':'parecer'}
 function documentTypeLabel(value){return normalizeDocumentType(value)==='portfolio'?'PORTF\u00d3LIO':'PARECER PEDAG\u00d3GICO'}
-function documentTypePreview(){let period=(data.periods||[]).find(item=>item.active)||(data.periods||[])[0];let periodName=period?.name||'Periodo avaliativo';return `<h3 style="font:700 12px Arial,sans-serif;text-align:center;margin:28px 0 20px">${documentTypeLabel(wizard.documentType)} - ${esc(periodName).toUpperCase()}</h3>`}
+function documentTypePreview(){if(typeof identificationVisible==='function'&&!identificationVisible())return '';let period=(data.periods||[]).find(item=>item.active)||(data.periods||[])[0];let periodName=period?.name||'Periodo avaliativo';return `<h3 style="font:700 12px Arial,sans-serif;text-align:center;margin:28px 0 20px">${documentTypeLabel(wizard.documentType)} - ${esc(periodName).toUpperCase()}</h3>`}
 
 function adjustTextWithAI(){
   let field=$('#wizardText')||$('#wizardPhotoNote')||$('#reportText');
@@ -137,7 +137,7 @@ function bufferStepOne(){
   if(student)wizard.studentId=student.value;
   if(text)wizard.text=text.value;
   if(type)wizard.documentType=normalizeDocumentType(type.value);
-  if(typeChanged&&wasNewDocument){applyFinalTextDefault();syncWizardFinalTextUi();}
+  if(typeChanged&&wasNewDocument){applyFinalTextDefault();syncWizardFinalTextUi();syncWizardHeaderUi();}
   refreshWizardStudentOptions();
   persistWizard();
 }

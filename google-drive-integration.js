@@ -301,17 +301,19 @@
       documentType: normalizeType(fullReport.documentType),
       studentPhoto: await documentImageForFile(student.photo || ''),
       reportId: String(fullReport.databaseId || fullReport.id),
+
+      showIdentification: effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '1' : '0',
       entries: JSON.stringify(await PortalPhotoSync_entriesForDownload(fullReport.databaseId || fullReport.id, fullReport.entries || [])),
       finalText: fullReport.useFinalText ? (fullReport.finalText || header.finalText || '') : '',
-      headerNetwork: (!effectiveShowHeader(fullReport.showHeader) ? '' : (header.network || '')),
+      headerNetwork: (!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.network || '')),
 
-      headerImage: (!effectiveShowHeader(fullReport.showHeader) ? '' : headerImageFor(header)),
-      headerSchool: (!effectiveShowHeader(fullReport.showHeader) ? '' : (header.school || '')),
-      headerContact: (!effectiveShowHeader(fullReport.showHeader) ? '' : (header.contact || '')),
-      headerLogo: await documentImageForFile((!effectiveShowHeader(fullReport.showHeader) ? '' : (header.logo || '')), 700)
+      headerImage: (!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : headerImageFor(header)),
+      headerSchool: (!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.school || '')),
+      headerContact: (!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.contact || '')),
+      headerLogo: await documentImageForFile((!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.logo || '')), 700)
     });
     const pdfEntries = await PortalPhotoSync_entriesForDownload(fullReport.databaseId || fullReport.id, fullReport.entries || [], src => typeof pdfJpeg === 'function' ? pdfJpeg(src) : src);
-    const pdfFields = {...baseFields, studentPhoto: typeof pdfJpeg === 'function' ? await pdfJpeg(student.photo || '') : student.photo || '', headerLogo: typeof pdfJpeg === 'function' ? await pdfJpeg((!effectiveShowHeader(fullReport.showHeader) ? '' : (header.logo || ''))) : (!effectiveShowHeader(fullReport.showHeader) ? '' : (header.logo || '')), entries: JSON.stringify(pdfEntries)};
+    const pdfFields = {...baseFields, studentPhoto: typeof pdfJpeg === 'function' ? await pdfJpeg(student.photo || '') : student.photo || '', headerLogo: typeof pdfJpeg === 'function' ? await pdfJpeg((!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.logo || ''))) : (!effectiveShowHeader(fullReport.showHeader, fullReport.documentType) ? '' : (header.logo || '')), entries: JSON.stringify(pdfEntries)};
     const docx = await documentBlob('download_parecer.php', baseFields);
     const pdf = await documentBlob('download_pdf.php', pdfFields);
     return {student, className, header, label, docx, pdf, report: fullReport};

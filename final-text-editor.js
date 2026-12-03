@@ -51,15 +51,28 @@
       : `<p>${escapeHtml(block.text)}</p>`).join('');
   }
 
-  // Cabecalho do documento: valor proprio do documento (true/false) ou, se nao definido,
-  // a configuracao geral ("Exibir cabecalho nos documentos").
-  window.effectiveShowHeader = function effectiveShowHeader(value) {
+  // Cabecalho do documento (e a identificacao: dados do aluno, foto e titulo): valor
+  // proprio do documento (true/false) ou, se nao definido: portfolio vem desmarcado e
+  // parecer segue a configuracao geral ("Exibir cabecalho nos documentos").
+  window.effectiveShowHeader = function effectiveShowHeader(value, documentType) {
     if (value === true || value === false) return value;
+    if (documentType === 'portfolio') return false;
     try { return (JSON.parse(localStorage.getItem(HEADER_KEY) || '{}') || {}).showHeader !== false; } catch (_) { return true; }
   };
 
   window.wizardHeaderFieldHtml = function wizardHeaderFieldHtml() {
-    return `<div class="field"><label class="final-text-option"><input type="checkbox" id="wizardShowHeader" ${effectiveShowHeader(wizard.showHeader) ? 'checked' : ''} onchange="toggleWizardHeader(this)"> Exibir cabeçalho neste documento</label></div>`;
+    return `<div class="field"><label class="final-text-option"><input type="checkbox" id="wizardShowHeader" ${effectiveShowHeader(wizard.showHeader, wizard.documentType) ? 'checked' : ''} onchange="toggleWizardHeader(this)"> Exibir cabeçalho e dados do aluno neste documento</label><small class="muted">Desmarcado, não aparecem o cabeçalho, os dados e a foto do aluno nem o título do documento.</small></div>`;
+  };
+
+  // Usado pela previa: cabecalho/identificacao do documento aberto no assistente.
+  window.identificationVisible = function identificationVisible() {
+    const current = typeof wizard !== 'undefined' && wizard ? wizard : {};
+    return effectiveShowHeader(current.showHeader, current.documentType);
+  };
+
+  window.syncWizardHeaderUi = function syncWizardHeaderUi() {
+    const checkbox = document.getElementById('wizardShowHeader');
+    if (checkbox) checkbox.checked = identificationVisible();
   };
 
   window.toggleWizardHeader = function toggleWizardHeader(input) {
